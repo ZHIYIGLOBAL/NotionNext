@@ -48,7 +48,7 @@ const MyApp = ({ Component, pageProps }) => {
   const notionTheme = pageProps?.NOTION_CONFIG?.THEME
   const configTheme = BLOG.THEME
   const theme = useMemo(() => {
-    return queryTheme || notionTheme || configTheme
+    return 'heo'
   }, [queryTheme, notionTheme, configTheme])
 
   useEffect(() => {

@@ -9,31 +9,10 @@ const isLocalFontAwesome = BLOG.FONT_AWESOME?.startsWith(
 // 预先设置深色模式的脚本内容
 const darkModeScript = `
 (function() {
-  const darkMode = localStorage.getItem('darkMode')
-
-  const prefersDark =
-    window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-
-  const defaultAppearance = '${BLOG.APPEARANCE || 'auto'}'
-
-  let shouldBeDark = darkMode === 'true' || darkMode === 'dark'
-
-  if (darkMode === null) {
-    if (defaultAppearance === 'dark') {
-      shouldBeDark = true
-    } else if (defaultAppearance === 'auto') {
-      // 检查是否在深色模式时间范围内
-      const date = new Date()
-      const hours = date.getHours()
-      const darkTimeStart = ${BLOG.APPEARANCE_DARK_TIME ? BLOG.APPEARANCE_DARK_TIME[0] : 18}
-      const darkTimeEnd = ${BLOG.APPEARANCE_DARK_TIME ? BLOG.APPEARANCE_DARK_TIME[1] : 6}
-      
-      shouldBeDark = prefersDark || (hours >= darkTimeStart || hours < darkTimeEnd)
-    }
-  }
-  
-  // 立即设置 html 元素的类
-  document.documentElement.classList.add(shouldBeDark ? 'dark' : 'light')
+  document.documentElement.classList.remove('dark');
+  document.documentElement.classList.add('light');
+  document.documentElement.style.colorScheme = 'light';
+  try { localStorage.setItem('darkMode','false'); } catch (_) {}
 })()
 `
 
@@ -45,7 +24,7 @@ class MyDocument extends Document {
 
   render() {
     return (
-      <Html lang={BLOG.LANG}>
+      <Html className='light' lang={BLOG.LANG}>
         <Head>
           <link rel='preconnect' href='https://images.unsplash.com' />
           <link rel='dns-prefetch' href='//images.unsplash.com' />
