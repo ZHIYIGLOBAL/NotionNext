@@ -5,6 +5,7 @@ import WordCount from '@/components/WordCount'
 import { siteConfig } from '@/lib/config'
 import { formatDateFmt } from '@/lib/utils/formatDate'
 import SmartLink from '@/components/SmartLink'
+import { useGlobal } from '@/lib/global'
 
 /**
  * 文章页头
@@ -12,6 +13,7 @@ import SmartLink from '@/components/SmartLink'
  * @returns
  */
 export default function PostHeader({ post, siteInfo, isDarkMode, lock }) {
+  const { isDarkMode: globalDark } = useGlobal()
   if (!post) {
     return <></>
   }
@@ -29,14 +31,23 @@ export default function PostHeader({ post, siteInfo, isDarkMode, lock }) {
           : 'var(--heo-color-primary)'
       }}>
       <style jsx>{`
-        #post-bg { min-height: 32rem; height: auto; padding: 7.5rem 0 4rem; }
+        #post-bg { min-height: 32rem; height: auto; padding: 7.5rem 0 6rem; }
         #post-info { position: relative; top: auto; margin-top: 0; gap: 16px; }
         #post-info .zhiyi-post-title { line-height: 1.45; letter-spacing: -.025em; overflow-wrap: anywhere; margin: 0; }
         @media (max-width: 767px) {
-          #post-bg { min-height: 31rem; padding: 6.5rem 0 3rem; }
+          #post-bg { min-height: 31rem; padding: 6.5rem 0 5rem; }
           #post-info { padding: 0 24px; gap: 14px; }
           #post-info .zhiyi-post-title { font-size: 29px; line-height: 1.55; text-align: left; }
         }
+        .zhiyi-waves { position:absolute; bottom:-1px; left:0; width:100%; height:50px; pointer-events:none; z-index:0; }
+        .zhiyi-wave-track use { animation: zhiyi-wave 24s cubic-bezier(.55,.5,.45,.5) infinite; }
+        .zhiyi-wave-track use:nth-child(1) { animation-delay:-2s; animation-duration:7s; opacity:.45; }
+        .zhiyi-wave-track use:nth-child(2) { animation-delay:-3s; animation-duration:10s; opacity:.6; }
+        .zhiyi-wave-track use:nth-child(3) { animation-delay:-4s; animation-duration:13s; opacity:.75; }
+        .zhiyi-wave-track use:nth-child(4) { animation-delay:-5s; animation-duration:20s; }
+        @keyframes zhiyi-wave { from { transform:translate3d(-90px,0,0); } to { transform:translate3d(85px,0,0); } }
+        @media(max-width:767px) { .zhiyi-waves {height:32px;} }
+        @media(prefers-reduced-motion:reduce) { .zhiyi-wave-track use {animation:none;} }
         .coverdiv:after {
           position: absolute;
           content: '';
@@ -153,6 +164,10 @@ export default function PostHeader({ post, siteInfo, isDarkMode, lock }) {
         </div>
 
       </div>
+      <svg className='zhiyi-waves' viewBox='0 24 150 28' preserveAspectRatio='none' aria-hidden='true' focusable='false' style={{ fill: globalDark ? 'var(--heo-color-bg-dark)' : 'var(--heo-color-bg)' }}>
+        <defs><path id='zhiyi-post-wave' d='M -160 44 c 30 0 58 -18 88 -18 s 58 18 88 18 s 58 -18 88 -18 s 58 18 88 18 v 44 h -352 Z' /></defs>
+        <g className='zhiyi-wave-track'><use href='#zhiyi-post-wave' x='48' y='0' /><use href='#zhiyi-post-wave' x='48' y='3' /><use href='#zhiyi-post-wave' x='48' y='5' /><use href='#zhiyi-post-wave' x='48' y='7' /></g>
+      </svg>
     </div>
   )
 }

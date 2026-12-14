@@ -3,7 +3,6 @@ import { isBrowser } from '@/lib/utils'
 import throttle from 'lodash.throttle'
 import { useRouter } from 'next/router'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import DarkModeButton from './DarkModeButton'
 import Logo from './Logo'
 import { MenuListTop } from './MenuListTop'
 import RandomPostButton from './RandomPostButton'
@@ -183,7 +182,7 @@ const Header = props => {
             <SearchButton {...props} />
             {!JSON.parse(siteConfig('THEME_SWITCH')) && (
               <div className='hidden md:block'>
-                <DarkModeButton {...props} />
+
               </div>
             )}
             <ReadingProgress />
