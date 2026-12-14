@@ -5,7 +5,6 @@ import WordCount from '@/components/WordCount'
 import { siteConfig } from '@/lib/config'
 import { formatDateFmt } from '@/lib/utils/formatDate'
 import SmartLink from '@/components/SmartLink'
-import WavesArea from './WavesArea'
 
 /**
  * 文章页头
@@ -24,6 +23,7 @@ export default function PostHeader({ post, siteInfo, isDarkMode, lock }) {
       id='post-bg'
       className='md:mb-0 -mb-5 w-full h-[30rem] relative md:flex-shrink-0 overflow-hidden bg-cover bg-center bg-no-repeat z-10'
       style={{
+        backgroundColor: isDarkMode ? 'var(--heo-color-accent)' : 'var(--heo-color-primary)',
         '--heo-post-bg-accent': isDarkMode
           ? 'var(--heo-color-accent)'
           : 'var(--heo-color-primary)'
@@ -50,15 +50,14 @@ export default function PostHeader({ post, siteInfo, isDarkMode, lock }) {
       `}</style>
 
       <div
-        className='relative w-full flex justify-center items-center'
-        style={{ backgroundColor: 'var(--heo-post-bg-accent)' }}>
+        className='w-full flex justify-center items-center'>
         {/* 文章背景图 */}
         <div
           id='post-cover-wrapper'
           style={{
             filter: 'blur(15px)'
           }}
-          className='coverdiv absolute inset-0 lg:opacity-50 lg:translate-x-96 lg:rotate-12'>
+          className='coverdiv absolute inset-0 opacity-20 lg:translate-x-96 lg:rotate-12'>
           <LazyImage
             id='post-cover'
             className='w-full h-full object-cover max-h-[50rem] min-w-[50vw] min-h-[20rem]'
@@ -153,7 +152,6 @@ export default function PostHeader({ post, siteInfo, isDarkMode, lock }) {
           </section>
         </div>
 
-        <WavesArea />
       </div>
     </div>
   )
