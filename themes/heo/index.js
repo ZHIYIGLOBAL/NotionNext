@@ -94,8 +94,10 @@ const LayoutBase = props => {
     loadWowJS()
   }, [])
 
-  if (router.pathname === '/') return <><KnowledgeHome {...props} />{children}</>
-  if (router.pathname === '/category') return <KnowledgeHome {...props} mode='topics' />
+  // Keep the theme root and let each route render its own page once.
+  if (router.pathname === '/' || router.pathname === '/category') {
+    return <div id='theme-heo'>{children}</div>
+  }
 
   return (
     <div
@@ -142,7 +144,7 @@ const LayoutBase = props => {
  * @param {*} props
  * @returns
  */
-const LayoutIndex = () => null
+const LayoutIndex = props => <KnowledgeHome {...props} />
 
 /**
  * 博客列表
@@ -405,42 +407,7 @@ const Layout404 = props => {
  * @param {*} props
  * @returns
  */
-const LayoutCategoryIndex = props => {
-  const { categoryOptions } = props
-  const { locale } = useGlobal()
-
-  return (
-    <div id='category-outer-wrapper' className='mt-8 px-5 md:px-0'>
-      <div className='text-4xl font-extrabold dark:text-gray-200 mb-5'>
-        {locale.COMMON.CATEGORY}
-      </div>
-      <div
-        id='category-list'
-        className='duration-200 flex flex-wrap m-10 justify-center'>
-        {categoryOptions?.map(category => {
-          return (
-            <SmartLink
-              key={category.name}
-              href={`/category/${category.name}`}
-              passHref
-              legacyBehavior>
-              <div
-                className={
-                  'group mr-5 mb-5 flex flex-nowrap items-center border bg-[var(--heo-color-card)] text-2xl rounded-xl dark:hover:text-white px-4 cursor-pointer py-3 hover:text-[var(--heo-color-primary-text)] hover:bg-[var(--heo-color-primary)] transition-all hover:scale-110 duration-150'
-                }>
-                <HashTag className={'w-5 h-5 stroke-gray-500 stroke-2'} />
-                {category.name}
-                <div className='bg-[var(--heo-color-card-muted)] ml-1 px-2 rounded-lg group-hover:text-[var(--heo-color-primary)] '>
-                  {category.count}
-                </div>
-              </div>
-            </SmartLink>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
+const LayoutCategoryIndex = props => <KnowledgeHome {...props} mode='topics' />
 
 /**
  * 标签列表
