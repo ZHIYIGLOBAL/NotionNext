@@ -95,6 +95,7 @@ const LayoutBase = props => {
   }, [])
 
   if (router.pathname === '/') return <><KnowledgeHome {...props} />{children}</>
+  if (router.pathname === '/category') return <KnowledgeHome {...props} mode='topics' />
 
   return (
     <div
