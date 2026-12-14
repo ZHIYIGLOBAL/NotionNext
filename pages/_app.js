@@ -19,6 +19,7 @@ import BLOG from '@/blog.config'
 import ExternalPlugins from '@/components/ExternalPlugins'
 import PWAInstaller from '@/components/PWAInstaller'
 import SEO from '@/components/SEO'
+import KnowledgeHome from '@/themes/heo/components/KnowledgeHome'
 import { zhCN } from '@clerk/localizations'
 import dynamic from 'next/dynamic'
 // import { ClerkProvider } from '@clerk/nextjs'
@@ -88,9 +89,14 @@ const MyApp = ({ Component, pageProps }) => {
       <GlobalContextProvider {...pageProps}>
         {/* Keep metadata independent of async theme loading during SSR/ISR. */}
         <SEO {...pageProps} />
-        <GLayout {...pageProps}>
-          <Component {...pageProps} />
-        </GLayout>
+        {/* Render the content portal directly so SSR and hydration use one tree. */}
+        {theme === 'heo' && (route.pathname === '/' || route.pathname === '/category') ? (
+          <KnowledgeHome {...pageProps} mode={route.pathname === '/category' ? 'topics' : 'home'} />
+        ) : (
+          <GLayout {...pageProps}>
+            <Component {...pageProps} />
+          </GLayout>
+        )}
         <PWAInstaller NOTION_CONFIG={pageProps?.NOTION_CONFIG} />
         <ExternalPlugins {...pageProps} />
       </GlobalContextProvider>
