@@ -29,6 +29,14 @@ export default function PostHeader({ post, siteInfo, isDarkMode, lock }) {
           : 'var(--heo-color-primary)'
       }}>
       <style jsx>{`
+        #post-bg { min-height: 32rem; height: auto; padding: 7.5rem 0 4rem; }
+        #post-info { position: relative; top: auto; margin-top: 0; gap: 16px; }
+        #post-info .zhiyi-post-title { line-height: 1.45; letter-spacing: -.025em; overflow-wrap: anywhere; margin: 0; }
+        @media (max-width: 767px) {
+          #post-bg { min-height: 31rem; padding: 6.5rem 0 3rem; }
+          #post-info { padding: 0 24px; gap: 14px; }
+          #post-info .zhiyi-post-title { font-size: 29px; line-height: 1.55; text-align: left; }
+        }
         .coverdiv:after {
           position: absolute;
           content: '';
@@ -42,7 +50,7 @@ export default function PostHeader({ post, siteInfo, isDarkMode, lock }) {
       `}</style>
 
       <div
-        className='absolute top-0 w-full h-full py-10 flex justify-center items-center'
+        className='relative w-full flex justify-center items-center'
         style={{ backgroundColor: 'var(--heo-post-bg-accent)' }}>
         {/* 文章背景图 */}
         <div
@@ -50,7 +58,7 @@ export default function PostHeader({ post, siteInfo, isDarkMode, lock }) {
           style={{
             filter: 'blur(15px)'
           }}
-          className='coverdiv lg:opacity-50 lg:translate-x-96 lg:rotate-12'>
+          className='coverdiv absolute inset-0 lg:opacity-50 lg:translate-x-96 lg:rotate-12'>
           <LazyImage
             id='post-cover'
             className='w-full h-full object-cover max-h-[50rem] min-w-[50vw] min-h-[20rem]'
@@ -99,7 +107,7 @@ export default function PostHeader({ post, siteInfo, isDarkMode, lock }) {
           </div>
 
           {/* 文章Title */}
-          <div className='max-w-5xl font-bold text-3xl lg:text-5xl md:leading-snug shadow-text-md flex  justify-center md:justify-start text-white'>
+          <div className='zhiyi-post-title max-w-5xl font-bold text-3xl lg:text-5xl shadow-text-md text-white'>
             {siteConfig('POST_TITLE_ICON') && (
               <NotionIcon icon={post.pageIcon} />
             )}
