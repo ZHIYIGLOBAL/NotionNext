@@ -1,7 +1,9 @@
+import { useEffect, useRef } from 'react'
+
 /* 之一出海内容门户；allNavPages 来自 getNavPages 的已发布文章集合。 */
 const BRAND_ICON = 'https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2Fde934448-60a3-812f-a9e0-000345ea5343%2Fc4af894c-1292-478c-a49c-15a56d40586c%2Ficon-180.png?table=block&id=43534448-60a3-8165-b892-db270beb5c50'
-const HERO_DESKTOP = 'https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2Fde934448-60a3-812f-a9e0-000345ea5343%2F6696c53c-b00d-4200-8273-6a1a9e3e0d35%2Fhero-desktop.png?table=block&id=43634448-60a3-81d0-a3f9-e4aab106f13b'
-const HERO_MOBILE = 'https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2Fde934448-60a3-812f-a9e0-000345ea5343%2Fe113f48f-f76d-47e7-ad0b-d52d910b5bea%2Fhero-mobile.png?table=block&id=43634448-60a3-8113-b926-c4e689b1b71e'
+const HERO_DESKTOP = 'https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2Fde934448-60a3-812f-a9e0-000345ea5343%2Fd7451233-c99c-430f-a0aa-873a36f61651%2Fteam-collaboration.png?table=block&id=43634448-60a3-81a6-b1bc-c0fec90e6d4a'
+const HERO_MOBILE = 'https://www.notion.so/image/https%3A%2F%2Fprod-files-secure.s3.us-west-2.amazonaws.com%2Fde934448-60a3-812f-a9e0-000345ea5343%2Fd7451233-c99c-430f-a0aa-873a36f61651%2Fteam-collaboration.png?table=block&id=43634448-60a3-81a6-b1bc-c0fec90e6d4a'
 const link = p => p.href || '/' + (p.slug || '').replace(/^\//, '')
 const date = p => p.publishDay || (p.publishDate ? new Date(p.publishDate).toISOString().slice(0, 10) : '')
 const tags = p => (p.tags || []).map(t => typeof t === 'string' ? t : t.name).join(' ')
@@ -11,30 +13,61 @@ const topics = [
  { name: 'App Store', mark: 'A', intro: 'iOS 审核条款、功能可见性与提审准备。', match: p => platform(p) === 'App Store' },
  { name: 'AIGC 应用', mark: 'AI', intro: '内容安全、数据许可与生成式 AI 应用治理。', match: p => /AIGC|AI应用/.test(tags(p) + p.title) }
 ]
-function Card({ post, feature = false }) {
- return <article className={'kh-card' + (feature ? ' kh-feature' : '')}>
+function Card({ post, feature = false, compact = false }) {
+ return <article data-reveal className={'kh-card' + (feature ? ' kh-feature' : '') + (compact ? ' kh-compact' : '')}>
   <a className="kh-cover" href={link(post)} tabIndex={-1} aria-hidden="true"><img src={post.pageCoverThumbnail || post.pageCover} alt="" loading={feature ? 'eager' : 'lazy'} width="1200" height="630" /></a>
   <div className="kh-card-body"><div className="kh-meta"><span>{platform(post)}</span><time dateTime={date(post)}>{date(post)}</time></div>
-   <h3><a href={link(post)}>{post.title}</a></h3><p>{post.summary}</p><a className="kh-read" href={link(post)}>阅读指南 <span aria-hidden="true">↗</span></a>
+   <h3><a href={link(post)}>{post.title}</a></h3>{!compact && <p>{post.summary}</p>}{compact && <div className="kh-tags" aria-label="文章标签">{(post.tags || []).slice(0, 2).map(tag => { const name = typeof tag === 'string' ? tag : tag.name; return <a key={name} href={'/tag/' + encodeURIComponent(name)}>#{name}</a> })}</div>}<a className="kh-read" href={link(post)}>阅读指南 <span aria-hidden="true">↗</span></a>
   </div>
  </article>
 }
 export default function KnowledgeHome({ posts = [], allNavPages = [], mode = 'home', categoryOptions = [] }) {
+ const portalRef = useRef(null)
+ useEffect(() => {
+  const root = portalRef.current
+  if (!root) return
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+  let observer
+  const setup = () => {
+   observer?.disconnect()
+   if (reduced.matches) {
+    root.getAnimations?.({ subtree: true }).forEach(animation => animation.cancel())
+    return
+   }
+   if (!('IntersectionObserver' in window)) return
+   observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+     if (!entry.isIntersecting) return
+     entry.target.animate?.([
+      { opacity: 0.65, transform: 'translateY(20px)' },
+      { opacity: 1, transform: 'translateY(0)' }
+     ], { duration: 560, easing: 'cubic-bezier(.2,.7,.2,1)' })
+     observer.unobserve(entry.target)
+    })
+   }, { threshold: 0.08, rootMargin: '0px 0px -20px 0px' })
+   root.querySelectorAll('[data-reveal]').forEach(element => {
+    if (element.getBoundingClientRect().top > window.innerHeight * 0.9) observer.observe(element)
+   })
+  }
+  setup()
+  reduced.addEventListener?.('change', setup)
+  return () => { observer?.disconnect(); reduced.removeEventListener?.('change', setup) }
+ }, [])
  // allNavPages is already filtered server-side; posts contains full properties but may be paginated.
  const full = new Map(posts.filter(p => p.type === 'Post' && p.status === 'Published' && !p.password).map(p => [p.slug, p]))
  const articles = (allNavPages.length ? allNavPages : [...full.values()]).map(p => ({ ...p, ...full.get(p.slug) })).filter(p => p.slug && !p.password)
  const featured = articles[0]
  const isTopics = mode === 'topics'
  const groups = [...topics, ...categoryOptions.filter(c => !['Google Play', 'App Store'].includes(c.name)).map(c => ({name:c.name, mark:'↗', intro:'围绕开发、发布与运营的实用指南。', match:p=>p.category===c.name}))].map(t=>({...t, articles:articles.filter(t.match)})).filter(t=>t.articles.length)
- return <div id="zhiyi-portal">
+ return <div id="zhiyi-portal" ref={portalRef}>
   <header className="kh-header"><div className="kh-wrap kh-header-inner"><a className="kh-brand" href="/" aria-label="之一出海首页"><img src={BRAND_ICON} alt="" width="40" height="40" /><span>之一出海<small>ZHIYI GLOBAL</small></span></a><nav aria-label="主导航"><a href="/" aria-current={!isTopics ? 'page' : undefined}>首页</a><a href="/category" aria-current={isTopics ? 'page' : undefined}>专题</a><a href="/archive">文章归档</a><a className="kh-about" href="/about">关于</a></nav></div></header>
   <main className="kh-wrap">
    {!isTopics ? <>
-    <section className="kh-hero"><div className="kh-hero-copy"><div className="kh-eyebrow"><span /> 应用出海 · 审核与合规知识库</div><h1>从规则到上线，<br /><em>每一步都有依据。</em></h1><p>把 Google Play 与 App Store 的复杂规则，<br className="kh-desktop-break" />变成团队可以执行的上架指南与自查清单。</p><div className="kh-actions"><a className="kh-button kh-primary" href="#latest">探索最新指南 <span>↗</span></a><a className="kh-button" href="/category">按专题阅读 <span>→</span></a></div><div className="kh-hero-foot"><span>官方来源</span><span>适用边界</span><span>整改步骤</span></div></div><div className="kh-illustration"><picture><source media="(max-width:640px)" srcSet={HERO_MOBILE} /><img src={HERO_DESKTOP} alt="应用发布流程技术插画：审核清单、移动应用、云端发布与内容安全" width="1400" height="1000" /></picture><div className="kh-scene-caption"><span /> BUILD · REVIEW · LAUNCH</div></div></section>
-    <section className="kh-topics" aria-labelledby="kh-topic-title"><div className="kh-section-head"><div><span className="kh-kicker">EXPLORE BY TOPIC</span><h2 id="kh-topic-title">找到你正在解决的问题</h2></div><a href="/category">浏览专题 →</a></div><div className="kh-topic-grid">{groups.slice(0,3).map((t,i)=><a href={'/category#topic-'+i} className="kh-topic" key={t.name}><span className="kh-topic-icon">{t.mark}</span><div><h3>{t.name}</h3><p>{t.intro}</p><span className="kh-topic-count">{t.articles.length} 篇指南 <b>↗</b></span></div></a>)}</div></section>
+    <section className="kh-hero"><div className="kh-hero-copy"><div className="kh-eyebrow"><span /> 应用出海 · 审核与合规知识库</div><h1>从规则到上线，<br /><em>每一步都有依据。</em></h1><p>把 Google Play 与 App Store 的复杂规则，<br className="kh-desktop-break" />变成团队可以执行的上架指南与自查清单。</p><div className="kh-actions"><a className="kh-button kh-primary" href="#latest">探索最新指南 <span>↗</span></a><a className="kh-button" href="/category">按专题阅读 <span>→</span></a></div><div className="kh-hero-foot"><span>官方来源</span><span>适用边界</span><span>整改步骤</span></div></div><div className="kh-illustration"><picture><source media="(max-width:640px)" srcSet={HERO_MOBILE} /><img src={HERO_DESKTOP} alt="出海团队围绕应用界面、数据与发布计划协作讨论" width="1454" height="766" fetchPriority="high" decoding="async" /></picture><div className="kh-scene-caption"><span /> BUILD TOGETHER · LAUNCH WITH CONFIDENCE</div></div></section>
+    <section className="kh-topics" aria-labelledby="kh-topic-title"><div className="kh-section-head"><div><span className="kh-kicker">EXPLORE BY TOPIC</span><h2 id="kh-topic-title">找到你正在解决的问题</h2></div><a href="/category">浏览专题 →</a></div><div className="kh-topic-grid">{groups.slice(0,3).map((t,i)=><a href={'/category#topic-'+i} className="kh-topic" data-reveal key={t.name}><span className="kh-topic-icon">{t.mark}</span><div><h3>{t.name}</h3><p>{t.intro}</p><span className="kh-topic-count">{t.articles.length} 篇指南 <b>↗</b></span></div></a>)}</div></section>
     {featured && <section className="kh-content-section" aria-labelledby="kh-feature-title"><div className="kh-section-head"><div><span className="kh-kicker">IN FOCUS</span><h2 id="kh-feature-title">本期重点</h2></div><span className="kh-caption">从应用内设计，到提审与整改</span></div><Card post={featured} feature /></section>}
-    <section id="latest" className="kh-content-section" aria-labelledby="kh-latest-title"><div className="kh-section-head"><div><span className="kh-kicker">LATEST INSIGHTS</span><h2 id="kh-latest-title">继续阅读，走得更稳</h2></div><a href="/archive">全部 {articles.length} 篇 →</a></div><div className="kh-article-grid">{articles.slice(1,7).map(p=><Card post={p} key={p.slug} />)}</div>{!articles.length && <p>新的指南正在准备中。</p>}</section>
-    <section className="kh-reading-note"><span className="kh-note-icon">↗</span><div><h2>让规则解读，成为团队的行动清单。</h2><p>每篇文章保留官方来源与核查日期，区分平台要求与工程建议。</p></div><a href="/archive">进入知识库 →</a></section>
+    <section id="latest" className="kh-content-section" aria-labelledby="kh-latest-title"><div className="kh-section-head"><div><span className="kh-kicker">LATEST INSIGHTS</span><h2 id="kh-latest-title">继续阅读，走得更稳</h2></div><a href="/archive">全部 {articles.length} 篇 →</a></div><div className="kh-article-grid">{articles.slice(1,7).map(p=><Card post={p} compact key={p.slug} />)}</div>{!articles.length && <p>新的指南正在准备中。</p>}</section>
+    <section data-reveal className="kh-reading-note"><span className="kh-note-icon">↗</span><div><h2>让规则解读，成为团队的行动清单。</h2><p>每篇文章保留官方来源与核查日期，区分平台要求与工程建议。</p></div><a href="/archive">进入知识库 →</a></section>
    </> : <>
     <section className="kh-topic-hero"><span className="kh-eyebrow">TOPIC COLLECTIONS / 专题知识库</span><h1>按平台与问题，<em>深入阅读。</em></h1><p>从一篇解读开始，串起上架、审核与整改的完整思路。</p><div className="kh-topic-jumps">{groups.map((t,i)=><a href={'#topic-'+i} key={t.name}>{t.name} <span>{t.articles.length}</span></a>)}</div></section>
     {groups.map((t,i)=><section className="kh-topic-collection" id={'topic-'+i} key={t.name}><div className="kh-section-head"><div><span className="kh-kicker">COLLECTION / {String(i+1).padStart(2,'0')}</span><h2>{t.name} <small>{t.articles.length} 篇</small></h2><p className="kh-topic-intro">{t.intro}</p></div></div><div className="kh-article-grid">{t.articles.map(p=><Card post={p} key={p.slug} />)}</div></section>)}
@@ -45,6 +78,33 @@ export default function KnowledgeHome({ posts = [], allNavPages = [], mode = 'ho
 @media(max-width:1000px){#zhiyi-portal h1{font-size:38px}#zhiyi-portal .kh-article-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#zhiyi-portal .kh-topic{padding:20px 16px;gap:11px}#zhiyi-portal .kh-topic-icon{width:30px;height:30px;font-size:14px}#zhiyi-portal .kh-topic h3{font-size:16px}#zhiyi-portal .kh-feature h3{font-size:22px}}
 @media(max-width:640px){#zhiyi-portal .kh-wrap{padding:0 22px}#zhiyi-portal .kh-header-inner{height:74px;gap:16px}#zhiyi-portal .kh-brand{font-size:18px;gap:8px;letter-spacing:.5px}#zhiyi-portal .kh-brand img{width:34px;height:34px;border-radius:9px}#zhiyi-portal .kh-brand small{font-size:7px;letter-spacing:1px}#zhiyi-portal nav{gap:18px;font-size:12px}#zhiyi-portal nav>a:first-child,#zhiyi-portal .kh-about{display:none}#zhiyi-portal .kh-hero{display:flex;flex-direction:column;align-items:stretch;padding:32px 0 28px;gap:10px}#zhiyi-portal .kh-hero:before{inset:0 -22px}#zhiyi-portal .kh-eyebrow{font-size:10px;letter-spacing:.5px}#zhiyi-portal h1{font-size:33px;line-height:1.45;margin:17px 0 14px;letter-spacing:-1.2px}#zhiyi-portal .kh-hero-copy>p{font-size:14px;line-height:1.9}#zhiyi-portal .kh-desktop-break{display:none}#zhiyi-portal .kh-actions{gap:10px;margin-top:23px}#zhiyi-portal .kh-button{height:46px;padding:0 17px;font-size:12px;gap:14px}#zhiyi-portal .kh-hero-foot{font-size:10px;gap:17px;margin-top:19px}#zhiyi-portal .kh-illustration{margin:3px auto 0;max-width:360px;width:100%}#zhiyi-portal .kh-illustration img{width:100%;height:auto}#zhiyi-portal .kh-scene-caption{font-size:8px;margin-top:-3px;letter-spacing:2px}#zhiyi-portal .kh-topics{padding:26px 0 30px}#zhiyi-portal h2{font-size:22px}#zhiyi-portal .kh-section-head{gap:12px;margin-bottom:18px;align-items:end}#zhiyi-portal .kh-section-head>a{font-size:11px}#zhiyi-portal .kh-kicker{font-size:9px;letter-spacing:1.5px}#zhiyi-portal .kh-topic-grid{grid-template-columns:1fr;gap:10px}#zhiyi-portal .kh-topic{padding:17px 18px;gap:14px}#zhiyi-portal .kh-topic>div{flex:1}#zhiyi-portal .kh-topic-icon{width:36px;height:36px;font-size:15px}#zhiyi-portal .kh-topic h3{font-size:16px;margin:0 0 4px}#zhiyi-portal .kh-topic p{font-size:12px}#zhiyi-portal .kh-topic-count{margin-top:7px;font-size:11px}#zhiyi-portal .kh-caption{display:none}#zhiyi-portal .kh-feature{display:flex;flex-direction:column}#zhiyi-portal .kh-feature .kh-cover{padding:14px}#zhiyi-portal .kh-feature .kh-card-body{padding:22px}#zhiyi-portal .kh-card h3,#zhiyi-portal .kh-feature h3{font-size:20px;line-height:1.65;margin:14px 0 10px}#zhiyi-portal .kh-feature p{font-size:13px}#zhiyi-portal .kh-article-grid{grid-template-columns:1fr;gap:20px}#zhiyi-portal .kh-card-body{padding:21px}#zhiyi-portal .kh-content-section{padding:5px 0 32px}#zhiyi-portal .kh-card p{-webkit-line-clamp:3}#zhiyi-portal .kh-reading-note{display:block;padding:25px;margin:0 0 36px}#zhiyi-portal .kh-note-icon{margin-bottom:15px;width:40px;height:40px;font-size:24px}#zhiyi-portal .kh-reading-note h2{font-size:18px;line-height:1.7}#zhiyi-portal .kh-reading-note>a{display:inline-block;margin-top:18px}#zhiyi-portal .kh-footer-top{display:block}#zhiyi-portal .kh-footer-top>div{margin-top:24px;gap:24px}#zhiyi-portal .kh-footer-bottom{display:block;font-size:10px}#zhiyi-portal .kh-footer-bottom>span{display:block;margin-top:7px}#zhiyi-portal .kh-topic-hero{padding:35px 0 28px}#zhiyi-portal .kh-topic-hero h1{font-size:30px;line-height:1.6}#zhiyi-portal .kh-topic-hero h1 em{display:block}#zhiyi-portal .kh-topic-hero>p{font-size:14px}#zhiyi-portal .kh-topic-jumps{gap:9px;margin-top:22px}#zhiyi-portal .kh-topic-jumps a{font-size:12px;padding:8px 12px}#zhiyi-portal .kh-topic-collection{padding:30px 0}}
 @media(prefers-reduced-motion:reduce){#zhiyi-portal *{transition:none!important;scroll-behavior:auto!important}}
+
+/* Motion is progressive enhancement: all content is visible without JS. */
+@keyframes kh-enter{from{opacity:.6;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes kh-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+#zhiyi-portal .kh-hero-copy>*,#zhiyi-portal .kh-illustration{animation:kh-enter .7s cubic-bezier(.2,.7,.2,1) both}
+#zhiyi-portal .kh-hero-copy h1{animation-delay:60ms}#zhiyi-portal .kh-hero-copy>p{animation-delay:110ms}#zhiyi-portal .kh-actions{animation-delay:160ms}#zhiyi-portal .kh-hero-foot{animation-delay:200ms}#zhiyi-portal .kh-illustration{animation-delay:130ms}
+#zhiyi-portal .kh-hero{grid-template-columns:1fr 1.12fr;gap:22px;padding:60px 0 55px}
+#zhiyi-portal .kh-hero:before{background:none}
+#zhiyi-portal .kh-illustration picture{display:block;transform-origin:center}
+#zhiyi-portal .kh-illustration img{filter:none;aspect-ratio:1454/766;object-fit:contain}
+#zhiyi-portal .kh-scene-caption{margin-top:24px;letter-spacing:1.8px;font-size:8px}
+#zhiyi-portal .kh-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 15px;color:#64758e;font-size:11px;line-height:1.7}
+#zhiyi-portal .kh-tags a{background:#f4f7fc;padding:2px 7px;border-radius:4px}
+#zhiyi-portal .kh-compact .kh-card-body{padding:19px 21px}#zhiyi-portal .kh-compact h3{margin:12px 0;line-height:1.6}
+#zhiyi-portal .kh-button{transition:transform .2s,box-shadow .2s,background .2s}
+#zhiyi-portal .kh-button span,#zhiyi-portal .kh-read span{transition:transform .22s}
+#zhiyi-portal .kh-button:active{transform:scale(.97)}#zhiyi-portal .kh-card:active{border-color:#8da9dd}
+@media(hover:hover) and (pointer:fine){
+ #zhiyi-portal .kh-illustration picture{animation:kh-float 7s ease-in-out 1s infinite}
+ #zhiyi-portal .kh-card:hover{transform:translateY(-5px);box-shadow:0 16px 35px #142b5012;border-color:#b2c6e9}
+ #zhiyi-portal .kh-card:hover .kh-cover img{transform:scale(1.035)}
+ #zhiyi-portal .kh-card:hover .kh-read span,#zhiyi-portal .kh-button:hover span{transform:translate(3px,-2px)}
+ #zhiyi-portal .kh-button:hover{transform:translateY(-2px);box-shadow:0 8px 20px #2453b824}
+}
+@media(max-width:640px){#zhiyi-portal .kh-hero{display:flex;padding:32px 0 28px;gap:22px}#zhiyi-portal .kh-illustration{max-width:100%;margin:2px 0 0}#zhiyi-portal .kh-scene-caption{margin-top:15px;font-size:7px;letter-spacing:1.3px}#zhiyi-portal .kh-compact .kh-card-body{padding:19px 20px}#zhiyi-portal .kh-compact h3{font-size:19px}}
+@media(hover:none){#zhiyi-portal .kh-card:hover,#zhiyi-portal .kh-topic:hover{transform:none}#zhiyi-portal .kh-card:hover .kh-cover img{transform:none}}
+@media(prefers-reduced-motion:reduce){#zhiyi-portal *,#zhiyi-portal *:before,#zhiyi-portal *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}#zhiyi-portal .kh-card:hover,#zhiyi-portal .kh-topic:hover,#zhiyi-portal .kh-button:hover,#zhiyi-portal .kh-button:active{transform:none!important}}
 `}</style>
  </div>
 }
