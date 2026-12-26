@@ -1,3 +1,4 @@
+import { localSiteAsset } from '@/lib/site-assets'
 import { siteConfig } from '@/lib/config'
 import { useGlobal } from '@/lib/global'
 import { getPwaConfig } from '@/lib/pwa'
@@ -83,7 +84,7 @@ const SEO = props => {
   const category = Array.isArray(meta?.category)
     ? meta?.category?.[0]
     : meta?.category || KEYWORDS // section 主要是像是 category 這樣的分類，Facebook 用這個來抓連結的分類
-  const favicon = siteConfig('BLOG_FAVICON')
+  const favicon = localSiteAsset(siteConfig('BLOG_FAVICON'))
   const BACKGROUND_DARK = siteConfig('BACKGROUND_DARK', '', NOTION_CONFIG)
 
   const SEO_BAIDU_SITE_VERIFICATION = siteConfig(
@@ -98,7 +99,7 @@ const SEO = props => {
     NOTION_CONFIG
   )
 
-  const BLOG_FAVICON = siteConfig('BLOG_FAVICON', null, NOTION_CONFIG)
+  const BLOG_FAVICON = localSiteAsset(siteConfig('BLOG_FAVICON', null, NOTION_CONFIG))
   const pwaEnabled = siteConfig('PWA_ENABLE', false, NOTION_CONFIG)
   const pwaConfig = pwaEnabled
     ? getPwaConfig({ siteInfo, notionConfig: NOTION_CONFIG })
@@ -373,7 +374,7 @@ const containsGoogleFontsUrl = fontUrl => {
 const getAbsoluteImageUrl = (image, siteUrl) => {
   if (typeof image !== 'string') return ''
 
-  const rawImage = image.trim()
+  const rawImage = localSiteAsset(image.trim())
   if (!rawImage) return ''
   if (isHttpLink(rawImage) || rawImage.startsWith('data:')) {
     return rawImage

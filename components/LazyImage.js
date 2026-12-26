@@ -1,3 +1,4 @@
+import { localSiteAsset } from '@/lib/site-assets'
 import { siteConfig } from '@/lib/config'
 import Head from 'next/head'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -36,6 +37,8 @@ export default function LazyImage({
   style,
   loading
 }) {
+  src = localSiteAsset(src)
+  fallbackSrc = localSiteAsset(fallbackSrc)
   const maxWidth = siteConfig('IMAGE_COMPRESS_WIDTH')
   const targetImageWidth = getTargetImageWidth(width, maxWidth)
   const defaultPlaceholderSrc = siteConfig('IMG_LAZY_LOAD_PLACEHOLDER')
