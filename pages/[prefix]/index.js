@@ -7,7 +7,7 @@ import { useGlobal } from '@/lib/global'
 import useProtectedPost from '@/hooks/useProtectedPost'
 import ArticleLock from '@/components/ArticleLock'
 import { checkSlugHasNoSlash } from '@/lib/utils/post'
-import { DynamicLayout } from '@/themes/theme'
+import { SiteArticleLayout } from '@/lib/site-layouts'
 import { useRouter } from 'next/router'
 import PropTypes from 'prop-types'
 import { getStaticPathsBase } from '@/lib/build/staticPaths'
@@ -31,13 +31,12 @@ const Slug = props => {
     if (valid) showNotification(locale.COMMON.ARTICLE_UNLOCK_TIPS)
     return valid
   }
-  const theme = siteConfig('THEME', BLOG.THEME, props.NOTION_CONFIG)
-  return (
+    return (
     <>
       {access.unlockError && <p role='alert' className='p-4 text-center text-red-600'>{access.unlockError}</p>}
       {props.postUnlockUnavailable
         ? <ArticleLock unavailable post={props.post} />
-        : <DynamicLayout theme={theme} layoutName='LayoutSlug' {...props} {...access} validPassword={validPassword} />}
+        : <SiteArticleLayout {...props} {...access} validPassword={validPassword} />}
       {props.post?.password && !access.lock && <Notification />}
       <TechGrow lock={access.lock} />
     </>
